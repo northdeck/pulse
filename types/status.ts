@@ -1,15 +1,13 @@
 import type { ComponentGroup } from "./component";
-import type { Incident } from "./incident";
 
-export type Status = "operational" | "degraded" | "down";
+export type Status = "operational" | "degraded" | "down" | "unknown";
 
 export interface StatusData {
   overall: Status;
-  overallLabel: string;
   description: string;
   updatedAt: string;
-  uptimePercent: number;
+  uptimePercent: number | null;
   uptimeDays: number;
+  uptimeWindowDays: number;
   groups: ComponentGroup[];
-  incidents: Incident[];
 }
