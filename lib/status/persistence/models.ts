@@ -6,6 +6,31 @@ import {
 } from "@/types/incident";
 import type { Status } from "@/types/status";
 
+export interface IncidentIdempotencyDocument {
+  key: string;
+  requestHash: string;
+  incident: Incident;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface IncidentNotificationOutboxDocument {
+  eventId: string;
+  incidentId: string;
+  kind: "created" | "updated";
+  incident: Incident;
+  update: IncidentUpdate;
+  status: "pending" | "processing" | "delivered";
+  attempts: number;
+  availableAt: Date;
+  leaseUntil?: Date;
+  leaseToken?: string;
+  lastError?: string;
+  lastFailureAt?: Date;
+  createdAt: Date;
+  deliveredAt?: Date;
+}
+
 export interface IncidentDocument extends Incident {
   expiresAt: Date;
 }
@@ -109,6 +134,46 @@ const uptimeObservationSchema = new Schema<UptimeObservationDocument>(
 );
 uptimeObservationSchema.index({ serviceId: 1, date: 1 }, { unique: true });
 
+const incidentIdempotencySchema = new Schema<IncidentIdempotencyDocument>(
+  {
+    key: { type: String, required: true, unique: true },
+    requestHash: { type: String, required: true },
+    incident: { type: Schema.Types.Mixed, required: true },
+    createdAt: { type: Date, required: true },
+    expiresAt: { type: Date, required: true, expires: 0 },
+  },
+  { versionKey: false }
+);
+
+const incidentNotificationOutboxSchema =
+  new Schema<IncidentNotificationOutboxDocument>(
+    {
+      eventId: { type: String, required: true, unique: true },
+      incidentId: { type: String, required: true },
+      kind: { type: String, enum: ["created", "updated"], required: true },
+      incident: { type: Schema.Types.Mixed, required: true },
+      update: { type: Schema.Types.Mixed, required: true },
+      status: {
+        type: String,
+        enum: ["pending", "processing", "delivered"],
+        required: true,
+        default: "pending",
+      },
+      attempts: { type: Number, required: true, default: 0 },
+      availableAt: { type: Date, required: true },
+      leaseUntil: { type: Date },
+      leaseToken: { type: String },
+      lastError: { type: String },
+      lastFailureAt: { type: Date },
+      createdAt: { type: Date, required: true },
+      deliveredAt: { type: Date },
+    },
+    { versionKey: false }
+  );
+incidentNotificationOutboxSchema.index({ status: 1, availableAt: 1, createdAt: 1 });
+incidentNotificationOutboxSchema.index({ status: 1, leaseUntil: 1 });
+incidentNotificationOutboxSchema.index({ status: 1, deliveredAt: 1 });
+
 export const IncidentModel =
   (mongoose.models.StatusIncident as
     | mongoose.Model<IncidentDocument>
@@ -136,4 +201,22 @@ export const UptimeObservationModel =
   mongoose.model<UptimeObservationDocument>(
     "UptimeObservation",
     uptimeObservationSchema
+  );
+
+export const IncidentIdempotencyModel =
+  (mongoose.models.IncidentIdempotency as
+    | mongoose.Model<IncidentIdempotencyDocument>
+    | undefined) ??
+  mongoose.model<IncidentIdempotencyDocument>(
+    "IncidentIdempotency",
+    incidentIdempotencySchema
+  );
+
+export const IncidentNotificationOutboxModel =
+  (mongoose.models.IncidentNotificationOutbox as
+    | mongoose.Model<IncidentNotificationOutboxDocument>
+    | undefined) ??
+  mongoose.model<IncidentNotificationOutboxDocument>(
+    "IncidentNotificationOutbox",
+    incidentNotificationOutboxSchema
   );

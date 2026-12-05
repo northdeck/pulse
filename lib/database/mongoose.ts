@@ -25,7 +25,7 @@ export async function connectToMongo() {
   if (cache.connection?.connection.readyState === 1) return cache.connection;
   if (!cache.promise) {
     cache.promise = mongoose
-      .connect(uri)
+      .connect(uri, { autoIndex: false })
       .then((connection) => {
         cache.connection = connection;
         cache.promise = null;

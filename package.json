@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test"
+    "test": "tsx --test",
+    "db:migrate": "tsx --tsconfig tsconfig.json scripts/persistence-migrate.ts"
   },
   "dependencies": {
     "lucide-react": "^1.88.0",

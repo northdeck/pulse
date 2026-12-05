@@ -1,8 +1,11 @@
 import type { ComponentGroup, StatusData } from "@/types/index";
 import {
+  averageAvailability,
   aggregateStatus,
+  uptimeAvailability,
   UPTIME_WINDOW_DAYS,
 } from "../shared/helpers";
+import { getAvailabilityTargetPercent } from "./availability";
 import { getServiceStatusSnapshot } from "./probes";
 import { statusPageDescription } from "../content/page-content";
 
@@ -27,11 +30,6 @@ export async function getStatusData(): Promise<StatusData> {
   }
 
   const groupedServices = [...groups.values()];
-  const uptimeValues = snapshot.services.flatMap((service) =>
-    service.uptime
-      .map((day) => day.percent)
-      .filter((percent): percent is number => percent !== null)
-  );
   const observedDates = new Set(
     snapshot.services.flatMap((service) =>
       service.uptime.filter((day) => day.percent !== null).map((day) => day.date)
@@ -42,12 +40,12 @@ export async function getStatusData(): Promise<StatusData> {
     overall: aggregateStatus(snapshot.services.map((service) => service.status)),
     description: statusPageDescription,
     updatedAt: snapshot.checkedAt,
-    uptimePercent: uptimeValues.length
-      ? uptimeValues.reduce((total, percent) => total + percent, 0) /
-        uptimeValues.length
-      : null,
+    availabilityPercent: averageAvailability(
+      snapshot.services.map((service) => uptimeAvailability(service.uptime))
+    ),
     uptimeDays: observedDates.size,
     uptimeWindowDays: UPTIME_WINDOW_DAYS,
+    availabilityTargetPercent: getAvailabilityTargetPercent(),
     groups: groupedServices,
   };
 }

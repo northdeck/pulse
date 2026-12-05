@@ -6,8 +6,9 @@ export interface StatusData {
   overall: Status;
   description: string;
   updatedAt: string;
-  uptimePercent: number | null;
+  availabilityPercent: number | null;
   uptimeDays: number;
   uptimeWindowDays: number;
+  availabilityTargetPercent: number;
   groups: ComponentGroup[];
 }

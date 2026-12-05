@@ -5,6 +5,8 @@ export type DayStatus = "up" | "degraded" | "down" | "empty";
 export interface UptimeDay {
   date: string;
   percent: number | null;
+  checks?: number;
+  operationalChecks?: number;
   status?: DayStatus;
 }
 

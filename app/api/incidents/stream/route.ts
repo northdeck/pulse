@@ -1,10 +1,14 @@
 import {
+  getIncidentEventCursor,
+  getIncidentEventsAfter,
   getIncidents,
-  subscribeToIncidents,
+  subscribeToIncidentEvents,
 } from "@/lib/status/incidents/store";
 import { createIncidentStreamHandler } from "@/lib/status/incidents/stream";
 
 export const GET = createIncidentStreamHandler({
   getIncidents,
-  subscribeToIncidents,
+  subscribeToIncidentEvents,
+  getIncidentEventCursor,
+  getIncidentEventsAfter,
 });

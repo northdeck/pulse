@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Incident, IncidentStatus } from "@/types/incident";
 import {
   incidentStatuses,
@@ -77,6 +77,9 @@ export function IncidentManagementPanel({
   const [serviceId, setServiceId] = useState(statusChecks[0]?.id ?? "");
   const [title, setTitle] = useState("");
   const [initialMessage, setInitialMessage] = useState("");
+  const createRequest = useRef<{ fingerprint: string; key: string } | null>(
+    null
+  );
 
   async function loadFirstPage() {
     setIsLoading(true);
@@ -138,33 +141,48 @@ export function IncidentManagementPanel({
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const requestBody = {
+      serviceId,
+      title: title.trim(),
+      message: initialMessage.trim(),
+    };
+    const fingerprint = JSON.stringify(requestBody);
+    const previousRequest = createRequest.current;
+    const idempotencyKey =
+      previousRequest?.fingerprint === fingerprint
+        ? previousRequest.key
+        : crypto.randomUUID();
+    createRequest.current = { fingerprint, key: idempotencyKey };
     setIsMutating(true);
     setError("");
     setNotice("");
     try {
       const response = await fetch("/api/incidents", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serviceId,
-          title: title.trim(),
-          message: initialMessage.trim(),
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(requestBody),
       });
       const payload = await readResponse(response);
       if (!isIncident(payload)) {
         throw new Error("The server returned an invalid incident.");
       }
+      createRequest.current = null;
       setTitle("");
       setInitialMessage("");
       setNotice(
-        response.headers.get("X-Discord-Notification") === "delivered"
-          ? "Incident created and sent to Discord."
-          : "Incident created, but the Discord notification was not delivered."
+        response.headers.get("Idempotency-Replayed") === "true"
+          ? "This create request was already processed; the existing incident was returned."
+          : "Incident created; Discord notification queued."
       );
       setPage((current) => ({
         ...current,
-        incidents: [payload, ...current.incidents],
+        incidents: [
+          payload,
+          ...current.incidents.filter((incident) => incident.id !== payload.id),
+        ],
       }));
     } catch (createError) {
       setError(errorMessage(createError));
@@ -196,11 +214,9 @@ export function IncidentManagementPanel({
       }
       const notificationStatus = response.headers.get("X-Discord-Notification");
       setNotice(
-        notificationStatus === "delivered"
-          ? "Incident updated and sent to Discord."
-          : notificationStatus === "failed"
-            ? "Incident updated, but the Discord notification was not delivered."
-            : "Incident updated."
+        notificationStatus === "queued"
+          ? "Incident updated; Discord notification queued."
+          : "Incident updated."
       );
       setPage((current) => ({
         ...current,

@@ -17,9 +17,26 @@ export function IncidentDetail({
   initialIncident: Incident;
 }) {
   const streamedIncidents = useIncidentStream([initialIncident]);
-  const incident =
-    streamedIncidents.find((item) => item.id === initialIncident.id) ??
-    initialIncident;
+  const incident = streamedIncidents.find(
+    (item) => item.id === initialIncident.id
+  );
+  if (!incident) {
+    return (
+      <section
+        role="status"
+        aria-live="polite"
+        className="mt-6 rounded-md border border-(--sp-line) bg-(--sp-card) p-4"
+      >
+        <h2 className="text-[13px] font-semibold text-(--sp-strong)">
+          Incident removed
+        </h2>
+        <p className="mt-1 text-[11px] leading-[18px] text-(--sp-muted)">
+          This incident was deleted or is no longer available.
+        </p>
+      </section>
+    );
+  }
+
   const updates = [...incident.updates].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );

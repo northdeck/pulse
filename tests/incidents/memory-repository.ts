@@ -4,7 +4,9 @@ import type {
   IncidentPage,
   IncidentRepository,
   IncidentUpdateCommand,
+  ManualIncidentCreateResult,
 } from "../../lib/status/incidents/repository";
+import { IdempotencyConflictError } from "../../lib/status/incidents/idempotency";
 
 const retentionWindowMs = 30 * 24 * 60 * 60 * 1000;
 
@@ -17,10 +19,43 @@ function cloneIncident(incident: Incident): Incident {
 
 export class MemoryIncidentRepository implements IncidentRepository {
   private readonly incidents = new Map<string, Incident>();
+  private readonly idempotencyRecords = new Map<
+    string,
+    { requestHash: string; incident: Promise<Incident> }
+  >();
 
   async create(incident: Incident) {
     this.incidents.set(incident.id, cloneIncident(incident));
     return cloneIncident(incident);
+  }
+
+  async createIdempotently(
+    incident: Incident,
+    idempotencyKey: string,
+    requestHash: string
+  ): Promise<ManualIncidentCreateResult> {
+    const existing = this.idempotencyRecords.get(idempotencyKey);
+    if (existing) {
+      if (existing.requestHash !== requestHash) {
+        throw new IdempotencyConflictError();
+      }
+      return {
+        incident: cloneIncident(await existing.incident),
+        replayed: true,
+      };
+    }
+
+    const creation = this.create(incident);
+    this.idempotencyRecords.set(idempotencyKey, {
+      requestHash,
+      incident: creation,
+    });
+    try {
+      return { incident: cloneIncident(await creation), replayed: false };
+    } catch (error) {
+      this.idempotencyRecords.delete(idempotencyKey);
+      throw error;
+    }
   }
 
   async findById(id: string, cutoff: string) {
@@ -80,6 +115,14 @@ export class MemoryIncidentRepository implements IncidentRepository {
     });
     this.incidents.set(id, incident);
     return cloneIncident(incident);
+  }
+
+  async updateWithNotification(
+    id: string,
+    cutoff: string,
+    command: IncidentUpdateCommand
+  ) {
+    return this.update(id, cutoff, command);
   }
 
   async delete(id: string, cutoff: string) {

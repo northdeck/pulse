@@ -8,13 +8,21 @@ import {
   groupUptime,
   statusLabel,
   statusGroupAnchorId,
+  uptimeAvailability,
 } from "@/lib/status/shared/helpers";
 import { UptimeBars } from "./UptimeBars";
 import { StatusDot } from "./StatusDot";
 
-export function ComponentGroup({ group }: { group: Group }) {
+export function ComponentGroup({
+  group,
+  targetPercent,
+}: {
+  group: Group;
+  targetPercent: number;
+}) {
   const [open, setOpen] = useState(false);
   const avg = groupUptime(group);
+  const belowTarget = avg !== null && avg < targetPercent;
   const status = aggregateStatus(group.components.map((component) => component.status));
   const groupAnchor = statusGroupAnchorId(group.name);
   const listId = `${groupAnchor}-components`;
@@ -56,12 +64,15 @@ export function ComponentGroup({ group }: { group: Group }) {
             </svg>
           </button>
           <span className="ml-auto shrink-0 text-[11px] text-(--sp-muted)">
-            {avg === null ? "—" : `${avg.toFixed(3)}% uptime`}
+            {avg === null
+              ? "—"
+              : `${avg.toFixed(3)}% availability${belowTarget ? " · below target" : ""}`}
           </span>
         </div>
         <UptimeBars
-          days={aggregateDays(group)}
-          label={avg === null ? "no data" : `${avg.toFixed(3)}% uptime`}
+          days={aggregateDays(group, targetPercent)}
+          targetPercent={targetPercent}
+          label={avg === null ? "no data" : `${avg.toFixed(3)}% availability`}
         />
       </div>
 
@@ -74,12 +85,9 @@ export function ComponentGroup({ group }: { group: Group }) {
       >
         <ul className="min-h-0 overflow-hidden border-t border-(--sp-line) bg-(--sp-sunken)">
           {group.components.map((c, i) => {
-            const vals = c.uptime
-              .map((d) => d.percent)
-              .filter((p): p is number => p !== null);
-            const uptime = vals.length
-              ? vals.reduce((a, b) => a + b, 0) / vals.length
-              : null;
+            const uptime = uptimeAvailability(c.uptime);
+            const belowTarget = uptime !== null && uptime < targetPercent;
+            const observedDates = c.uptime.filter((day) => (day.checks ?? 0) > 0).length;
             return (
               <li
                 key={c.key}
@@ -112,12 +120,17 @@ export function ComponentGroup({ group }: { group: Group }) {
                     </span>
                   )}
                   <span className="ml-auto shrink-0 text-[11px] text-(--sp-muted)">
-                    {uptime === null ? "—" : `${uptime.toFixed(3)}% uptime`}
+                    {uptime === null
+                      ? "—"
+                      : `${uptime.toFixed(3)}% availability · ${observedDates}/${c.uptime.length} dates${
+                          belowTarget ? " · below target" : ""
+                        }`}
                   </span>
                 </div>
                 <UptimeBars
                   days={c.uptime}
-                  label={uptime === null ? "no data" : `${uptime.toFixed(3)}% uptime`}
+                  targetPercent={targetPercent}
+                  label={uptime === null ? "no data" : `${uptime.toFixed(3)}% availability`}
                 />
               </li>
             );

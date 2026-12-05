@@ -417,19 +417,29 @@ function incidentAlert(
   } satisfies DiscordAlert;
 }
 
-export function notifyDiscordIncidentCreated(incident: Incident) {
+export function notifyDiscordIncidentCreated(
+  incident: Incident,
+  eventId?: string
+) {
   const initialUpdate = incident.updates[0];
   if (!initialUpdate) {
     throw new Error("Cannot notify Discord about an incident without an update.");
   }
-  return notifyDiscordAlert(incidentAlert(incident, initialUpdate, "created"));
+  const alert = incidentAlert(incident, initialUpdate, "created");
+  return notifyDiscordAlert(
+    eventId ? { ...alert, key: `outbox:${eventId}` } : alert
+  );
 }
 
 export function notifyDiscordIncidentUpdated(
   incident: Incident,
-  update: IncidentUpdate
+  update: IncidentUpdate,
+  eventId?: string
 ) {
-  return notifyDiscordAlert(incidentAlert(incident, update, "updated"));
+  const alert = incidentAlert(incident, update, "updated");
+  return notifyDiscordAlert(
+    eventId ? { ...alert, key: `outbox:${eventId}` } : alert
+  );
 }
 
 export function getDiscordDeliveryHealth() {

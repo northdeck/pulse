@@ -48,6 +48,8 @@ export function makeUptimeDays(
     const observation = byDate.get(date);
     return {
       date,
+      checks: observation?.checks ?? 0,
+      operationalChecks: observation?.operationalChecks ?? 0,
       percent:
         observation && observation.checks > 0
           ? (observation.operationalChecks / observation.checks) * 100
@@ -64,42 +66,52 @@ export function aggregateStatus(statuses: Status[]): Status {
 }
 
 export function groupUptime(group: ComponentGroup): number | null {
-  const vals = group.components.flatMap((c) =>
-    c.uptime.map((d) => d.percent).filter((p): p is number => p !== null)
-  );
+  const vals = group.components
+    .map((component) => uptimeAvailability(component.uptime))
+    .filter((percent): percent is number => percent !== null);
   if (!vals.length) return null;
   return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 
-export function aggregateDays(group: ComponentGroup): UptimeDay[] {
+export function uptimeAvailability(days: UptimeDay[]): number | null {
+  const checks = days.reduce((total, day) => total + (day.checks ?? 0), 0);
+  if (checks === 0) return null;
+  const operationalChecks = days.reduce(
+    (total, day) => total + (day.operationalChecks ?? 0),
+    0
+  );
+  return (operationalChecks / checks) * 100;
+}
+
+export function averageAvailability(values: Array<number | null>): number | null {
+  const observed = values.filter((value): value is number => value !== null);
+  return observed.length
+    ? observed.reduce((total, value) => total + value, 0) / observed.length
+    : null;
+}
+
+export function aggregateDays(
+  group: ComponentGroup,
+  targetPercent = 99.9
+): UptimeDay[] {
   const length = Math.max(...group.components.map((c) => c.uptime.length), 0);
   return Array.from({ length }, (_, i) => {
     const date = group.components[0]?.uptime[i]?.date ?? "";
     const vals = group.components
       .map((c) => c.uptime[i]?.percent)
       .filter((p): p is number => p !== null && p !== undefined);
-    const statuses = group.components
-      .map((c) => dayStatus(c.uptime[i]?.percent ?? null))
-      .filter((status) => status !== "empty");
-    const status: DayStatus =
-      statuses.length === 0
-        ? "empty"
-        : statuses.every((item) => item === "up")
-          ? "up"
-          : statuses.every((item) => item === "down")
-            ? "down"
-            : "degraded";
+    const percent = averageAvailability(vals);
     return {
       date,
-      percent: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null,
-      status,
+      percent,
+      status: dayStatus(percent, targetPercent),
     };
   });
 }
 
-export function dayStatus(percent: number | null): DayStatus {
+export function dayStatus(percent: number | null, targetPercent = 99.9): DayStatus {
   if (percent === null) return "empty";
-  if (percent >= 99.9) return "up";
-  if (percent >= 95) return "degraded";
+  if (percent >= targetPercent) return "up";
+  if (percent >= Math.min(95, targetPercent)) return "degraded";
   return "down";
 }

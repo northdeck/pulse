@@ -13,8 +13,18 @@ export interface IncidentUpdateCommand {
   timestamp: string;
 }
 
+export interface ManualIncidentCreateResult {
+  incident: Incident;
+  replayed: boolean;
+}
+
 export interface IncidentRepository {
   create(incident: Incident): Promise<Incident>;
+  createIdempotently(
+    incident: Incident,
+    idempotencyKey: string,
+    requestHash: string
+  ): Promise<ManualIncidentCreateResult>;
   findById(id: string, cutoff: string): Promise<Incident | undefined>;
   findActiveByServiceId(
     serviceId: string,
@@ -27,6 +37,11 @@ export interface IncidentRepository {
     cursor?: IncidentCursor
   ): Promise<IncidentPage>;
   update(
+    id: string,
+    cutoff: string,
+    command: IncidentUpdateCommand
+  ): Promise<Incident | undefined>;
+  updateWithNotification(
     id: string,
     cutoff: string,
     command: IncidentUpdateCommand
