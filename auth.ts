@@ -28,7 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
     error: "/auth/error",
   },
-  session: { maxAge: 8 * 60 * 60 },
+  session: { maxAge: 30 * 60 },
   callbacks: {
     signIn({ profile }) {
       return pulseAdminSignInResult(profile?.roles);

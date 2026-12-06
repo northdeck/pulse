@@ -22,10 +22,14 @@ export async function connectToMongo() {
     throw new Error("MONGO_URL is required to use persistent status storage.");
   }
 
-  if (cache.connection?.connection.readyState === 1) return cache.connection;
+  if (cache.connection?.connection?.readyState === 1) return cache.connection;
   if (!cache.promise) {
     cache.promise = mongoose
-      .connect(uri, { autoIndex: false })
+      .connect(uri, {
+        autoIndex: false,
+        serverSelectionTimeoutMS: 5_000,
+        socketTimeoutMS: 45_000,
+      })
       .then((connection) => {
         cache.connection = connection;
         cache.promise = null;

@@ -364,6 +364,7 @@ async function recordStatusChanges(services: RawServiceCheckResult[]) {
     services.map((service) => service.id)
   );
   const changes: StatusChangeEvent[] = [];
+
   for (const service of services) {
     const previousStatus = previousStatuses.get(service.id);
     if (previousStatus === service.status) continue;

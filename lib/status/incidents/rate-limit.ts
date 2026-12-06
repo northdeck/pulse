@@ -45,7 +45,14 @@ function pruneExpiredBuckets(now: number) {
   state.lastPrunedAt = now;
 }
 
-export function checkIncidentWriteRateLimit(request: Request) {
+function evictOldestBucket() {
+  const oldest = state.clients.keys().next();
+  if (!oldest.done) state.clients.delete(oldest.value);
+}
+
+export function checkIncidentWriteRateLimit(
+  request: Request
+): Response | undefined {
   const now = Date.now();
   pruneExpiredBuckets(now);
 
@@ -53,8 +60,7 @@ export function checkIncidentWriteRateLimit(request: Request) {
   let bucket = state.clients.get(bucketKey);
   if (!bucket || bucket.resetAt <= now) {
     if (!bucket && state.clients.size >= maxTrackedClients) {
-      const oldest = state.clients.keys().next();
-      if (!oldest.done) state.clients.delete(oldest.value);
+      evictOldestBucket();
     }
     bucket = { count: 0, resetAt: now + windowMs };
   }

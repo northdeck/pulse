@@ -114,7 +114,7 @@ out of `.env.example` and source control.
 Register a **Web** redirect URI for local development:
 `http://localhost:3000/api/auth/callback/microsoft-entra-id`, and register the
 matching production URI with your public domain. The Microsoft Entra button
-starts the Auth.js OIDC authorization-code flow and creates an eight-hour
+starts the Auth.js OIDC authorization-code flow and creates a 30-minute
 session. To restrict access to the `Pulse.Admin` group, define an enabled app
 role with value `Pulse.Admin` and allowed member type **Users/Groups** in the
 app registration. Assign the `Pulse.Admin` group to that app role under the
