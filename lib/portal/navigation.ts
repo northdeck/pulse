@@ -1,3 +1,12 @@
+import {
+  Activity,
+  Braces,
+  Clock,
+  Rss,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+
 export interface PortalNavLink {
   type: "link";
   label: string;
@@ -11,6 +20,7 @@ export interface PortalNavDropdown {
     label: string;
     href: string;
     detail: string;
+    icon: LucideIcon;
   }[];
 }
 
@@ -24,9 +34,20 @@ export const portalNavigation: (PortalNavLink | PortalNavDropdown)[] = [
         label: "Incident tools",
         href: "/portal/incidents",
         detail: "Pulse.Admin test page",
+        icon: Wrench,
       },
-      { label: "Incident history", href: "/history", detail: "Recent events" },
-      { label: "Live status", href: "/", detail: "Current service health" },
+      {
+        label: "Incident history",
+        href: "/history",
+        detail: "Recent events",
+        icon: Clock,
+      },
+      {
+        label: "Live status",
+        href: "/",
+        detail: "Current service health",
+        icon: Activity,
+      },
     ],
   },
   {
@@ -37,8 +58,14 @@ export const portalNavigation: (PortalNavLink | PortalNavDropdown)[] = [
         label: "RSS feed",
         href: "/api/status/rss",
         detail: "Subscribe to updates",
+        icon: Rss,
       },
-      { label: "Incident API", href: "/api/incidents", detail: "Incident data" },
+      {
+        label: "Incident API",
+        href: "/api/incidents",
+        detail: "Incident data",
+        icon: Braces,
+      },
     ],
   },
 ];
