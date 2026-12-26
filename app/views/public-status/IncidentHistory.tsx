@@ -23,7 +23,7 @@ export function IncidentHistory({ now }: { now: string }) {
         <div className="flex h-10 items-center gap-2 px-4">
           <StatusDot
             status={
-              latestIncident && latestIncident.status !== "resolved"
+              recentIncidents.some((incident) => incident.status !== "resolved")
                 ? "down"
                 : "operational"
             }
